@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scenepack Download</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { background-color: #0f1115; color: #ffffff; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; }
+        .card { background: #181b21; border: 1px solid #2a2e39; border-radius: 16px; padding: 28px; max-width: 440px; width: 100%; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        .badge { display: inline-block; background: #252a34; color: #9ca3af; font-size: 12px; padding: 4px 10px; border-radius: 20px; margin-bottom: 12px; font-weight: 600; }
+        h1 { font-size: 22px; margin-bottom: 10px; line-height: 1.3; }
+        p.desc { color: #9ca3af; font-size: 14px; line-height: 1.5; margin-bottom: 24px; }
+        .btn-mega { display: block; width: 100%; background: #d9272e; color: #fff; text-align: center; text-decoration: none; font-weight: 600; padding: 14px; border-radius: 10px; font-size: 16px; transition: 0.2s; margin-bottom: 16px; }
+        .btn-mega:hover { background: #b81d24; }
+        .key-box { background: #0f1115; border: 1px solid #2a2e39; border-radius: 10px; padding: 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+        .key-text { font-family: monospace; font-size: 13px; color: #e5e7eb; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .btn-copy { background: #252a34; color: #fff; border: none; padding: 8px 12px; border-radius: 6px; font-size: 13px; cursor: pointer; font-weight: 600; white-space: nowrap; }
+        .btn-copy:hover { background: #323846; }
+        
+        /* Стили для твоей админки (генератора) */
+        .admin-input { width: 100%; background: #0f1115; border: 1px solid #2a2e39; color: #fff; padding: 12px; border-radius: 8px; margin-bottom: 12px; font-size: 14px; }
+        .btn-gen { width: 100%; background: #3b82f6; color: #fff; border: none; padding: 12px; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 15px; }
+        .result-box { margin-top: 16px; display: none; }
+    </style>
+</head>
+<body>
+
+    <!-- Блок для зрителей (показывается, когда перешли по ссылке пака) -->
+    <div class="card" id="viewer-card" style="display: none;">
+        <span class="badge">MEGA.NZ • SCENEPACK</span>
+        <h1 id="pack-title">Загрузка...</h1>
+        <p class="desc">Нажми на кнопку ниже, чтобы перейти к файлам. Если Mega попросит ключ дешифровки — скопируй его внизу.</p>
+        
+        <a href="#" id="mega-link" target="_blank" class="btn-mega">Открыть пак в Mega</a>
+        
+        <div id="key-section" style="display: none;">
+            <div style="font-size: 12px; color: #9ca3af; margin-bottom: 6px;">Ключ дешифровки:</div>
+            <div class="key-box">
+                <span class="key-text" id="pack-key"></span>
+                <button class="btn-copy" onclick="copyKey()">Копировать</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Блок генератора для тебя (показывается, если открыть главную страницу сайта без параметров) -->
+    <div class="card" id="admin-card" style="display: none;">
+        <span class="badge">ГЕНЕРАТОР ССЫЛОК</span>
+        <h1>Создать ссылку на пак</h1>
+        <p class="desc">Заполни поля, чтобы получить уникальную ссылку для поста в Instagram.</p>
+        
+        <input type="text" id="in-title" class="admin-input" placeholder="Название (например: Ginny and Georgia S1)">
+        <input type="text" id="in-url" class="admin-input" placeholder="Ссылка на Mega (https://mega.nz...)">
+        <input type="text" id="in-key" class="admin-input" placeholder="Ключ дешифровки (необязательно)">
+        
+        <button class="btn-gen" onclick="generateLink()">Сгенерировать ссылку</button>
+        
+        <div class="result-box" id="res-box">
+            <div style="font-size: 12px; color: #9ca3af; margin-bottom: 6px;">Готовая ссылка для Instagram:</div>
+            <div class="key-box">
+                <span class="key-text" id="final-url"></span>
+                <button class="btn-copy" onclick="copyFinal()">Копировать</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const params = new URLSearchParams(window.location.search);
+        const data = params.get('p');
+
+        if (data) {
+            try {
+                // Расшифровываем данные из ссылки
+                const decoded = JSON.parse(decodeURIComponent(escape(atob(data))));
+                document.getElementById('viewer-card').style.display = 'block';
+                document.getElementById('pack-title').innerText = decoded.t || 'Scenepack';
+                document.getElementById('mega-link').href = decoded.u;
+                
+                if (decoded.k) {
+                    document.getElementById('key-section').style.display = 'block';
+                    document.getElementById('pack-key').innerText = decoded.k;
+                }
+            } catch (e) {
+                document.getElementById('admin-card').style.display = 'block';
+            }
+        } else {
+            document.getElementById('admin-card').style.display = 'block';
+        }
+
+        function generateLink() {
+            const t = document.getElementById('in-title').value.trim();
+            const u = document.getElementById('in-url').value.trim();
+            const k = document.getElementById('in-key').value.trim();
+
+            if (!u) { alert('Вставь ссылку на Mega!'); return; }
+
+            const payload = JSON.stringify({ t, u, k });
+            const encoded = btoa(unescape(encodeURIComponent(payload)));
+            const baseUrl = window.location.origin + window.location.pathname;
+            
+            document.getElementById('final-url').innerText = baseUrl + '?p=' + encoded;
+            document.getElementById('res-box').style.display = 'block';
+        }
+
+        function copyKey() {
+            navigator.clipboard.writeText(document.getElementById('pack-key').innerText);
+            event.target.innerText = 'Скопировано!';
+            setTimeout(() => event.target.innerText = 'Копировать', 2000);
+        }
+
+        function copyFinal() {
+            navigator.clipboard.writeText(document.getElementById('final-url').innerText);
+            event.target.innerText = 'Скопировано!';
+            setTimeout(() => event.target.innerText = 'Копировать', 2000);
+        }
+    </script>
+</body>
+</html>
