@@ -15,7 +15,7 @@
         .dot { width: 6px; height: 6px; background-color: #ef4444; border-radius: 50%; box-shadow: 0 0 8px #ef4444; }
         h1 { font-size: 24px; font-weight: 700; margin-bottom: 10px; letter-spacing: -0.3px; line-height: 1.25; }
         p.desc { color: rgba(255, 255, 255, 0.65); font-size: 14px; line-height: 1.55; margin-bottom: 26px; }
-        .btn-mega { display: block; width: 100%; background: linear-gradient(135deg, #e11d48 0%, #be123c 100%); color: #fff; text-align: center; text-decoration: none; font-weight: 600; padding: 15px; border-radius: 14px; font-size: 15px; letter-spacing: 0.2px; transition: all 0.25s ease; box-shadow: 0 8px 20px rgba(225, 29, 72, 0.35); border: 1px solid rgba(255, 255, 255, 0.15); margin-bottom: 18px; }
+        .btn-mega { display: block; width: 100%; background: linear-gradient(135deg, #e11d48 0%, #be123c 100%); color: #fff; text-align: center; text-decoration: none; font-weight: 600; padding: 15px; border-radius: 14px; font-size: 15px; letter-spacing: 0.2px; transition: all 0.25s ease; box-shadow: 0 8px 20px rgba(225, 29, 72, 0.35); border: 1px solid rgba(255, 255, 255, 0.15); margin-bottom: 18px; cursor: pointer; }
         .btn-mega:hover { transform: translateY(-2px); box-shadow: 0 12px 26px rgba(225, 29, 72, 0.5); }
         .label-small { font-size: 12px; color: rgba(255, 255, 255, 0.55); margin-bottom: 8px; font-weight: 500; }
         .glass-box { background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
@@ -38,7 +38,7 @@
         <div class="badge"><span class="dot"></span> MEGA.NZ • DIRECT ACCESS</div>
         <h1 id="pack-title">Scenepack</h1>
         <p class="desc">Click the button below to open the pack on Mega. If a decryption key is required, copy it below.</p>
-        <a href="#" id="mega-link" target="_blank" rel="noopener noreferrer" class="btn-mega">Open in Mega</a>
+        <a href="https://mega.nz" id="mega-link" target="_blank" rel="noopener noreferrer" class="btn-mega">Open in Mega</a>
         <div id="key-section" style="display: none;">
             <div class="label-small">Decryption Key:</div>
             <div class="glass-box">
@@ -51,7 +51,7 @@
     <div class="glass-card" id="admin-card" style="display: none;">
         <div class="badge">LINK GENERATOR</div>
         <h1>Create Pack Link</h1>
-        <p class="desc">Paste your Mega link below to generate a clean, ad-free short link for your bio or post.</p>
+        <p class="desc">Paste your Mega link below to generate a clean, ad-free short link.</p>
         <input type="text" id="in-title" class="admin-input" placeholder="Pack title (optional)">
         <input type="text" id="in-url" class="admin-input" placeholder="Mega link (https://mega.nz...)">
         <input type="text" id="in-key" class="admin-input" placeholder="Decryption key (optional)">
@@ -67,39 +67,51 @@
 
     <script>
         function init() {
-            // Получаем данные после символа # (хэш)
             const rawHash = window.location.hash.substring(1);
 
-            if (rawHash) {
+            if (rawHash && rawHash.length > 3) {
                 document.getElementById('viewer-card').style.display = 'block';
                 
-                // Разделяем путь/ключ и название (если есть ~Название)
-                const [megaPart, encodedTitle] = rawHash.split('~');
-                let finalMegaUrl = '';
+                // Разделяем данные и заголовок (разделитель ~)
+                const parts = rawHash.split('~');
+                const dataPart = parts[0];
+                const titlePart = parts[1];
 
-                if (megaPart.startsWith('f/')) {
-                    finalMegaUrl = 'https://mega.nz' + megaPart.substring(2);
-                } else if (megaPart.startsWith('d/')) {
-                    finalMegaUrl = 'https://mega.nz' + megaPart.substring(2);
-                } else if (megaPart.startsWith('http')) {
-                    finalMegaUrl = megaPart;
+                // Разделяем ID и ключ (разделитель ! или #)
+                let id = '';
+                let key = '';
+                let type = 'folder';
+
+                let cleanData = dataPart;
+                if (cleanData.startsWith('d/')) {
+                    type = 'file';
+                    cleanData = cleanData.substring(2);
+                } else if (cleanData.startsWith('f/')) {
+                    type = 'folder';
+                    cleanData = cleanData.substring(2);
+                }
+
+                if (cleanData.includes('#')) {
+                    [id, key] = cleanData.split('#');
+                } else if (cleanData.includes('!')) {
+                    [id, key] = cleanData.split('!');
                 } else {
-                    finalMegaUrl = 'https://mega.nz' + megaPart;
+                    id = cleanData;
                 }
 
-                // Извлекаем ключ (всё, что идет после второго # в ссылке MEGA)
-                if (finalMegaUrl.includes('#')) {
-                    const key = finalMegaUrl.split('#')[1];
-                    if (key) {
-                        document.getElementById('key-section').style.display = 'block';
-                        document.getElementById('pack-key').innerText = key;
-                    }
+                // Собираем гарантированно рабочую ссылку HTTPS
+                let finalMegaUrl = `https://mega.nz{type}/${id}`;
+                if (key) {
+                    finalMegaUrl += `#${key}`;
+                    document.getElementById('key-section').style.display = 'block';
+                    document.getElementById('pack-key').innerText = key;
                 }
 
-                document.getElementById('mega-link').href = finalMegaUrl;
+                const btn = document.getElementById('mega-link');
+                btn.href = finalMegaUrl;
 
-                if (encodedTitle) {
-                    document.getElementById('pack-title').innerText = decodeURIComponent(encodedTitle);
+                if (titlePart) {
+                    document.getElementById('pack-title').innerText = decodeURIComponent(titlePart);
                 }
             } else {
                 document.getElementById('admin-card').style.display = 'block';
@@ -111,32 +123,26 @@
             const t = document.getElementById('in-title').value.trim();
             const k = document.getElementById('in-key').value.trim();
 
-            if (!u) {
-                alert('Please paste a Mega link!');
+            if (!u || !u.includes('mega.nz')) {
+                alert('Please paste a valid https://mega.nz link!');
                 return;
             }
 
-            // Если пользователь ввел ключ в отдельное поле, прикрепляем его к ссылке
-            if (k && !u.includes('#')) {
-                u += '#' + k;
+            // Извлекаем тип (folder или file), ID и ключ из оригинальной ссылки MEGA
+            let prefix = '';
+            if (u.includes('/file/')) prefix = 'd/';
+
+            let pathAndKey = u.split(/mega\.nz\/(?:folder|file)\//i)[1] || '';
+            pathAndKey = pathAndKey.replace('#', '!'); // Заменяем # на ! чтобы не ломать браузер
+
+            if (k && !pathAndKey.includes('!')) {
+                pathAndKey += '!' + k;
             }
 
-            // Сокращаем стандартные пути MEGA до 2 символов (f/ для папок, d/ для файлов)
-            let shortCode = u
-                .replace(/^https?:\/\/(www\.)?mega\.nz\/folder\//i, 'f/')
-                .replace(/^https?:\/\/(www\.)?mega\.nz\/file\//i, 'd/')
-                .replace(/^https?:\/\/(www\.)?mega\.nz\//i, '');
+            // Формируем сверхкороткий адрес
+            const baseUrl = window.location.origin + window.location.pathname.replace(/\/$/, '');
+            let cleanUrl = `${baseUrl}/#${prefix}${pathAndKey}`;
 
-            // Убираем возможный лишний слэш в начале
-            if (shortCode.startsWith('/')) {
-                shortCode = shortCode.substring(1);
-            }
-
-            // Формируем итоговую короткую ссылку
-            const baseUrl = window.location.origin + window.location.pathname;
-            let cleanUrl = baseUrl + '#' + shortCode;
-
-            // Добавляем заголовок, если он указан
             if (t) {
                 cleanUrl += '~' + encodeURIComponent(t);
             }
