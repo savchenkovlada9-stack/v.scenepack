@@ -38,7 +38,7 @@
         <div class="badge"><span class="dot"></span> MEGA.NZ • DIRECT ACCESS</div>
         <h1 id="pack-title">Scenepack</h1>
         <p class="desc">Click the button below to open the pack on Mega. If a decryption key is required, copy it below.</p>
-        <a href="#" id="mega-link" target="_blank" class="btn-mega">Open in Mega</a>
+        <a href="#" id="mega-link" target="_blank" rel="noopener noreferrer" class="btn-mega">Open in Mega</a>
         <div id="key-section" style="display: none;">
             <div class="label-small">Decryption Key:</div>
             <div class="glass-box">
@@ -66,40 +66,44 @@
     </div>
 
     <script>
-        const params = new URLSearchParams(window.location.search);
-        const f = params.get('f');
-        const d = params.get('d');
-        const m = params.get('m');
+        function init() {
+            // Получаем данные после символа # (хэш)
+            const rawHash = window.location.hash.substring(1);
 
-        if (f || d || m) {
-            document.getElementById('viewer-card').style.display = 'block';
-            let megaUrl = '';
-            if (f) megaUrl = 'https://mega.nz' + f;
-            else if (d) megaUrl = 'https://mega.nz' + d;
-            else megaUrl = m.startsWith('http') ? m : 'https://mega.nz' + m;
+            if (rawHash) {
+                document.getElementById('viewer-card').style.display = 'block';
+                
+                // Разделяем путь/ключ и название (если есть ~Название)
+                const [megaPart, encodedTitle] = rawHash.split('~');
+                let finalMegaUrl = '';
 
-            if (window.location.hash && !megaUrl.includes('#')) {
-                megaUrl += window.location.hash;
-            }
-
-            const k = params.get('k');
-            if (k) {
-                document.getElementById('key-section').style.display = 'block';
-                document.getElementById('pack-key').innerText = k;
-                if (!megaUrl.includes('#')) megaUrl += '#' + k;
-            } else if (megaUrl.includes('#')) {
-                const extractedKey = megaUrl.split('#')[1];
-                if (extractedKey) {
-                    document.getElementById('key-section').style.display = 'block';
-                    document.getElementById('pack-key').innerText = extractedKey;
+                if (megaPart.startsWith('f/')) {
+                    finalMegaUrl = 'https://mega.nz' + megaPart.substring(2);
+                } else if (megaPart.startsWith('d/')) {
+                    finalMegaUrl = 'https://mega.nz' + megaPart.substring(2);
+                } else if (megaPart.startsWith('http')) {
+                    finalMegaUrl = megaPart;
+                } else {
+                    finalMegaUrl = 'https://mega.nz' + megaPart;
                 }
-            }
 
-            document.getElementById('mega-link').href = megaUrl;
-            const t = params.get('t');
-            if (t) document.getElementById('pack-title').innerText = t;
-        } else {
-            document.getElementById('admin-card').style.display = 'block';
+                // Извлекаем ключ (всё, что идет после второго # в ссылке MEGA)
+                if (finalMegaUrl.includes('#')) {
+                    const key = finalMegaUrl.split('#')[1];
+                    if (key) {
+                        document.getElementById('key-section').style.display = 'block';
+                        document.getElementById('pack-key').innerText = key;
+                    }
+                }
+
+                document.getElementById('mega-link').href = finalMegaUrl;
+
+                if (encodedTitle) {
+                    document.getElementById('pack-title').innerText = decodeURIComponent(encodedTitle);
+                }
+            } else {
+                document.getElementById('admin-card').style.display = 'block';
+            }
         }
 
         function generateLink() {
@@ -107,32 +111,49 @@
             const t = document.getElementById('in-title').value.trim();
             const k = document.getElementById('in-key').value.trim();
 
-            if (!u) { alert('Please paste a Mega link!'); return; }
-
-            const urlObj = new URL(window.location.origin + window.location.pathname);
-
-            if (u.includes('mega.nz/folder/')) {
-                urlObj.searchParams.set('f', u.split('mega.nz/folder/')[1]);
-            } else if (u.includes('mega.nz/file/')) {
-                urlObj.searchParams.set('d', u.split('mega.nz/file/')[1]);
-            } else {
-                urlObj.searchParams.set('m', u.replace(/^https?:\/\/mega\.nz\//i, ''));
+            if (!u) {
+                alert('Please paste a Mega link!');
+                return;
             }
 
-            if (k) urlObj.searchParams.set('k', k);
-            if (t) urlObj.searchParams.set('t', t);
+            // Если пользователь ввел ключ в отдельное поле, прикрепляем его к ссылке
+            if (k && !u.includes('#')) {
+                u += '#' + k;
+            }
 
-            const cleanUrl = urlObj.toString().replace(/%23/g, '#');
+            // Сокращаем стандартные пути MEGA до 2 символов (f/ для папок, d/ для файлов)
+            let shortCode = u
+                .replace(/^https?:\/\/(www\.)?mega\.nz\/folder\//i, 'f/')
+                .replace(/^https?:\/\/(www\.)?mega\.nz\/file\//i, 'd/')
+                .replace(/^https?:\/\/(www\.)?mega\.nz\//i, '');
+
+            // Убираем возможный лишний слэш в начале
+            if (shortCode.startsWith('/')) {
+                shortCode = shortCode.substring(1);
+            }
+
+            // Формируем итоговую короткую ссылку
+            const baseUrl = window.location.origin + window.location.pathname;
+            let cleanUrl = baseUrl + '#' + shortCode;
+
+            // Добавляем заголовок, если он указан
+            if (t) {
+                cleanUrl += '~' + encodeURIComponent(t);
+            }
+
             document.getElementById('final-url').innerText = cleanUrl;
             document.getElementById('res-box').style.display = 'block';
         }
 
         function copyText(elementId, btn) {
-            navigator.clipboard.writeText(document.getElementById(elementId).innerText);
+            const text = document.getElementById(elementId).innerText;
+            navigator.clipboard.writeText(text);
             const oldText = btn.innerText;
             btn.innerText = 'Copied!';
             setTimeout(() => btn.innerText = oldText, 2000);
         }
+
+        init();
     </script>
 </body>
 </html>
