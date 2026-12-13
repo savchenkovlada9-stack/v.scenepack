@@ -51,13 +51,13 @@
     <div class="glass-card" id="admin-card" style="display: none;">
         <div class="badge">LINK GENERATOR</div>
         <h1>Create Pack Link</h1>
-        <p class="desc">Paste your Mega link below to generate a clean, ad-free short link.</p>
+        <p class="desc">Paste your Mega link below to generate a direct link.</p>
         <input type="text" id="in-title" class="admin-input" placeholder="Pack title (optional)">
         <input type="text" id="in-url" class="admin-input" placeholder="Mega link (https://mega.nz...)">
         <input type="text" id="in-key" class="admin-input" placeholder="Decryption key (optional)">
-        <button class="btn-gen" onclick="generateLink()">Generate Short Link</button>
+        <button class="btn-gen" onclick="generateLink()">Generate Link</button>
         <div class="result-box" id="res-box">
-            <div class="label-small">Your short link:</div>
+            <div class="label-small">Your link:</div>
             <div class="glass-box">
                 <span class="mono-text" id="final-url"></span>
                 <button class="btn-copy" onclick="copyText('final-url', this)">Copy</button>
@@ -66,52 +66,79 @@
     </div>
 
     <script>
+        // ============================================================
+        // БАЗА УЛЬТРАКОРОТКИХ ССЫЛОК (ДОБАВЛЯЙТЕ СВОИ ПАКИ СЮДА)
+        // Пример ссылки: вашсайт.github.io/#ginny
+        // ============================================================
+        const PACKS = {
+            "ginny": {
+                title: "Ginny & Georgia S1",
+                url: "https://mega.nz"
+            },
+            "pack2": {
+                title: "My Second Scenepack",
+                url: "https://mega.nz"
+            }
+        };
+
         function init() {
-            const rawHash = window.location.hash.substring(1);
+            const rawHash = decodeURIComponent(window.location.hash.substring(1));
 
-            if (rawHash && rawHash.length > 3) {
+            if (rawHash) {
                 document.getElementById('viewer-card').style.display = 'block';
-                
-                // Разделяем данные и заголовок (разделитель ~)
-                const parts = rawHash.split('~');
-                const dataPart = parts[0];
-                const titlePart = parts[1];
+                let finalMegaUrl = '';
+                let titleText = '';
 
-                // Разделяем ID и ключ (разделитель ! или #)
-                let id = '';
-                let key = '';
-                let type = 'folder';
-
-                let cleanData = dataPart;
-                if (cleanData.startsWith('d/')) {
-                    type = 'file';
-                    cleanData = cleanData.substring(2);
-                } else if (cleanData.startsWith('f/')) {
-                    type = 'folder';
-                    cleanData = cleanData.substring(2);
-                }
-
-                if (cleanData.includes('#')) {
-                    [id, key] = cleanData.split('#');
-                } else if (cleanData.includes('!')) {
-                    [id, key] = cleanData.split('!');
+                // 1. Проверяем, есть ли короткое имя в базе PACKS
+                if (PACKS[rawHash]) {
+                    finalMegaUrl = PACKS[rawHash].url;
+                    titleText = PACKS[rawHash].title;
                 } else {
-                    id = cleanData;
+                    // 2. Если нет в базе — расшифровываем из ссылки генератора
+                    const parts = rawHash.split('~');
+                    const dataPart = parts[0];
+                    if (parts[1]) titleText = parts[1];
+
+                    let id = '';
+                    let key = '';
+                    let type = 'folder';
+                    let cleanData = dataPart;
+
+                    if (cleanData.startsWith('d/')) {
+                        type = 'file';
+                        cleanData = cleanData.substring(2);
+                    } else if (cleanData.startsWith('f/')) {
+                        type = 'folder';
+                        cleanData = cleanData.substring(2);
+                    }
+
+                    if (cleanData.includes('#')) {
+                        [id, key] = cleanData.split('#');
+                    } else if (cleanData.includes('!')) {
+                        [id, key] = cleanData.split('!');
+                    } else {
+                        id = cleanData;
+                    }
+
+                    // ИСПРАВЛЕНО: добавлен слэш перед ${type}
+                    finalMegaUrl = `https://mega.nz{type}/${id}`;
+                    if (key) {
+                        finalMegaUrl += `#${key}`;
+                    }
                 }
 
-                // Собираем гарантированно рабочую ссылку HTTPS
-                let finalMegaUrl = `https://mega.nz{type}/${id}`;
-                if (key) {
-                    finalMegaUrl += `#${key}`;
-                    document.getElementById('key-section').style.display = 'block';
-                    document.getElementById('pack-key').innerText = key;
+                // Выводим ключ для копирования, если он есть в итоговой ссылке
+                if (finalMegaUrl.includes('#')) {
+                    const extractedKey = finalMegaUrl.split('#')[1];
+                    if (extractedKey) {
+                        document.getElementById('key-section').style.display = 'block';
+                        document.getElementById('pack-key').innerText = extractedKey;
+                    }
                 }
 
-                const btn = document.getElementById('mega-link');
-                btn.href = finalMegaUrl;
-
-                if (titlePart) {
-                    document.getElementById('pack-title').innerText = decodeURIComponent(titlePart);
+                document.getElementById('mega-link').href = finalMegaUrl;
+                if (titleText) {
+                    document.getElementById('pack-title').innerText = titleText;
                 }
             } else {
                 document.getElementById('admin-card').style.display = 'block';
@@ -128,38 +155,13 @@
                 return;
             }
 
-            // Извлекаем тип (folder или file), ID и ключ из оригинальной ссылки MEGA
             let prefix = '';
             if (u.includes('/file/')) prefix = 'd/';
 
             let pathAndKey = u.split(/mega\.nz\/(?:folder|file)\//i)[1] || '';
-            pathAndKey = pathAndKey.replace('#', '!'); // Заменяем # на ! чтобы не ломать браузер
+            pathAndKey = pathAndKey.replace('#', '!');
 
             if (k && !pathAndKey.includes('!')) {
                 pathAndKey += '!' + k;
             }
 
-            // Формируем сверхкороткий адрес
-            const baseUrl = window.location.origin + window.location.pathname.replace(/\/$/, '');
-            let cleanUrl = `${baseUrl}/#${prefix}${pathAndKey}`;
-
-            if (t) {
-                cleanUrl += '~' + encodeURIComponent(t);
-            }
-
-            document.getElementById('final-url').innerText = cleanUrl;
-            document.getElementById('res-box').style.display = 'block';
-        }
-
-        function copyText(elementId, btn) {
-            const text = document.getElementById(elementId).innerText;
-            navigator.clipboard.writeText(text);
-            const oldText = btn.innerText;
-            btn.innerText = 'Copied!';
-            setTimeout(() => btn.innerText = oldText, 2000);
-        }
-
-        init();
-    </script>
-</body>
-</html>
