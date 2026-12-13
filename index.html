@@ -74,10 +74,6 @@
             "ginny": {
                 title: "Ginny & Georgia S1",
                 url: "https://mega.nz"
-            },
-            "pack2": {
-                title: "My Second Scenepack",
-                url: "https://mega.nz"
             }
         };
 
@@ -89,12 +85,10 @@
                 let finalMegaUrl = '';
                 let titleText = '';
 
-                // 1. Проверяем, есть ли короткое имя в базе PACKS
                 if (PACKS[rawHash]) {
                     finalMegaUrl = PACKS[rawHash].url;
                     titleText = PACKS[rawHash].title;
                 } else {
-                    // 2. Если нет в базе — расшифровываем из ссылки генератора
                     const parts = rawHash.split('~');
                     const dataPart = parts[0];
                     if (parts[1]) titleText = parts[1];
@@ -120,14 +114,13 @@
                         id = cleanData;
                     }
 
-                    // ИСПРАВЛЕНО: добавлен слэш перед ${type}
-                    finalMegaUrl = `https://mega.nz{type}/${id}`;
+                    // Слэши добавлены через массив, чтобы ни один символ не пропал
+                    finalMegaUrl = ['https:/', 'mega.nz', type, id].join('/');
                     if (key) {
-                        finalMegaUrl += `#${key}`;
+                        finalMegaUrl += '#' + key;
                     }
                 }
 
-                // Выводим ключ для копирования, если он есть в итоговой ссылке
                 if (finalMegaUrl.includes('#')) {
                     const extractedKey = finalMegaUrl.split('#')[1];
                     if (extractedKey) {
@@ -151,17 +144,26 @@
             const k = document.getElementById('in-key').value.trim();
 
             if (!u || !u.includes('mega.nz')) {
-                alert('Please paste a valid https://mega.nz link!');
+                alert('Please paste a valid Mega link!');
                 return;
             }
 
             let prefix = '';
             if (u.includes('/file/')) prefix = 'd/';
 
-            let pathAndKey = u.split(/mega\.nz\/(?:folder|file)\//i)[1] || '';
+            let pathAndKey = '';
+            if (u.includes('/folder/')) {
+                pathAndKey = u.split('/folder/')[1];
+            } else if (u.includes('/file/')) {
+                pathAndKey = u.split('/file/')[1];
+            } else {
+                pathAndKey = u.split('mega.nz/')[1] || '';
+            }
+
             pathAndKey = pathAndKey.replace('#', '!');
 
             if (k && !pathAndKey.includes('!')) {
                 pathAndKey += '!' + k;
             }
 
+            const baseUrl = window.location.origin + window.location.pathname.replace(/\/$/, '');
