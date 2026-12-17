@@ -66,27 +66,12 @@
     </div>
 
     <script>
-        // СЮДА МОЖНО ВПИСЫВАТЬ КОРОТКИЕ НАЗВАНИЯ ДЛЯ СУПЕР-КОРОТКИХ ССЫЛОК (вида https://xn--80aswg.com)
-        const SHORT_PACKS = {
-            "love": {
-                title: "Love On Hire",
-                url: "https://mega.nz"
-            }
-        };
-
-        const rawSearch = window.location.search.replace(/^\?/, '');
         const params = new URLSearchParams(window.location.search);
+        const f = params.get('f');
+        const d = params.get('d');
+        const m = params.get('m');
 
-        // 1. Проверяем, есть ли короткое имя (например ?love)
-        if (rawSearch && SHORT_PACKS[rawSearch.toLowerCase()]) {
-            const pack = SHORT_PACKS[rawSearch.toLowerCase()];
-            showPack(pack.title, pack.url, '');
-        } 
-        // 2. Иначе читаем параметры из генератора
-        else if (params.get('f') || params.get('d') || params.get('m')) {
-            const f = params.get('f');
-            const d = params.get('d');
-            const m = params.get('m');
+        if (f || d || m) {
             const k = params.get('k') || '';
             const t = params.get('t') || 'Scenepack';
 
@@ -95,7 +80,6 @@
             else if (d) baseMega = 'https://mega.nz' + d;
             else baseMega = m.startsWith('http') ? m : 'https://mega.nz' + m;
 
-            // Собираем правильную ссылку с ключом в самом конце
             let finalMega = baseMega;
             let displayKey = k;
 
@@ -105,21 +89,16 @@
                 finalMega = baseMega + '#' + k;
             }
 
-            showPack(t, finalMega, displayKey);
+            document.getElementById('viewer-card').style.display = 'block';
+            document.getElementById('pack-title').innerText = t;
+            document.getElementById('mega-link').href = finalMega;
+
+            if (displayKey) {
+                document.getElementById('key-section').style.display = 'block';
+                document.getElementById('pack-key').innerText = displayKey;
+            }
         } else {
             document.getElementById('admin-card').style.display = 'block';
-        }
-
-        function showPack(title, url, key) {
-            document.getElementById('viewer-card').style.display = 'block';
-            document.getElementById('pack-title').innerText = title;
-            document.getElementById('mega-link').href = url;
-
-            const extractedKey = key || (url.includes('#') ? url.split('#')[1] : '');
-            if (extractedKey) {
-                document.getElementById('key-section').style.display = 'block';
-                document.getElementById('pack-key').innerText = extractedKey;
-            }
         }
 
         function generateLink() {
@@ -129,7 +108,6 @@
 
             if (!u) { alert('Please paste a Mega link!'); return; }
 
-            // Отделяем ключ от ссылки, чтобы он не ломал адрес
             if (u.includes('#')) {
                 const parts = u.split('#');
                 u = parts[0];
